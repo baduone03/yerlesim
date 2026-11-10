@@ -86,3 +86,13 @@ def test_lcl_mode_flow_with_vgm_and_breakdown():
     assert "LCL gönderici dökümü" in md and "VGM ön hesabı" in md
     next(x for x in at.button if "PDF'ini hazırla" in x.label).click().run()
     assert not at.exception and at.session_state["pdf_cache"][1][:5] == b"%PDF-"
+
+
+def test_csv_import_by_pasting_text():
+    at = AppTest.from_file(APP, default_timeout=60).run()
+    next(r for r in at.radio if r.label == "Kaynak").set_value("Metni yapıştır").run()
+    text = Path(APP).parent.joinpath("examples", "ornek_yukler.csv").read_text(encoding="utf-8")
+    next(t for t in at.text_area if t.label == "CSV metni").set_value(text).run()
+    next(b for b in at.button if b.label == "CSV'yi içe aktar").click().run()
+    assert not at.exception
+    assert [i.code for i in at.session_state["items"]] == ["PLT-A", "PLT-B", "KOL-1", "SND-1"]

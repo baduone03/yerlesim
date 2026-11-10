@@ -465,10 +465,25 @@ def items_tab() -> None:
     st.caption("Ayırıcı ',' veya ';' olabilir; ondalık virgül desteklenir. Zorunlu sütunlar: "
                "kod, adet, boy_cm, en_cm, yukseklik_cm, birim_agirlik_kg.")
     st.download_button("Örnek CSV şablonunu indir", EXAMPLE_CSV.read_bytes(), "ornek_yukler.csv", "text/csv")
-    up = st.file_uploader("Yük listesi CSV", type=["csv", "txt"])
     mode = st.radio("İçe aktarma şekli", ["Mevcut listeye ekle", "Listeyi değiştir"], horizontal=True)
-    if up is not None and st.button("CSV'yi içe aktar", type="primary"):
-        new, errs = parse_items_csv(up.getvalue())
+    src = st.radio("Kaynak", ["Dosya seç", "Metni yapıştır"], horizontal=True,
+                   help="Telefonda dosya seçici çalışmazsa CSV'yi bir uygulamada açıp tüm metni kopyalayın ve "
+                        "'Metni yapıştır' ile ekleyin.")
+    data = None
+    if src == "Dosya seç":
+        # Tür filtresi yok: iOS bazı .csv dosyalarını filtre yüzünden seçilemez gösteriyor; içerik ayrıca denetlenir.
+        up = st.file_uploader("Yük listesi CSV dosyası")
+        if up is not None:
+            if up.size > 2_000_000:
+                st.error("Dosya çok büyük (en fazla 2 MB). Bir CSV yük listesi seçin.")
+            else:
+                data = up.getvalue()
+    else:
+        pasted = st.text_area("CSV metni", height=180, placeholder="kod;ad;tip;adet;boy_cm;en_cm;yukseklik_cm;birim_agirlik_kg\n...")
+        if pasted.strip():
+            data = pasted
+    if data is not None and st.button("CSV'yi içe aktar", type="primary"):
+        new, errs = parse_items_csv(data)
         for e in errs:
             st.error(e)
         if new:
